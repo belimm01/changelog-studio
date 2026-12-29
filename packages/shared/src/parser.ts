@@ -3,6 +3,7 @@ import {
   type CommitType,
   type ParsedCommit,
   type RawCommit,
+  RELEASE_VERSION_RE,
   type ReleaseNotes,
   type ReleaseSection,
   type SemverBump,
@@ -70,6 +71,31 @@ export function suggestBump(commits: ParsedCommit[]): SemverBump {
     if (bumpRank(bump) > bumpRank(best)) best = bump;
   }
   return best;
+}
+
+export function nextVersion(current: string, bump: SemverBump): string {
+  const match = current.trim().match(RELEASE_VERSION_RE);
+  if (!match?.groups) {
+    throw new Error(`Not a release version: ${current}`);
+  }
+
+  const { prefix } = match.groups;
+  let major = Number(match.groups.major);
+  let minor = Number(match.groups.minor);
+  let patch = Number(match.groups.patch);
+
+  if (bump === 'major') {
+    major += 1;
+    minor = 0;
+    patch = 0;
+  } else if (bump === 'minor') {
+    minor += 1;
+    patch = 0;
+  } else {
+    patch += 1;
+  }
+
+  return `${prefix}${major}.${minor}.${patch}`;
 }
 
 export function parseCommits(rawCommits: RawCommit[]): ReleaseNotes {

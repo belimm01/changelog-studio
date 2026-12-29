@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { parseCommit, parseCommits, parseGitLog, renderMarkdown, suggestBump } from './parser.js';
+import {
+  nextVersion,
+  parseCommit,
+  parseCommits,
+  parseGitLog,
+  renderMarkdown,
+  suggestBump,
+} from './parser.js';
 
 const UNIT = String.fromCharCode(0x1f);
 const RECORD = String.fromCharCode(0x1e);
@@ -71,6 +78,44 @@ describe('suggestBump', () => {
       parseCommit({ hash: 'b', subject: 'fix!: z', body: '' }),
     ];
     expect(suggestBump(commits)).toBe('major');
+  });
+});
+
+describe('nextVersion', () => {
+  it('increments the patch component and resets nothing', () => {
+    expect(nextVersion('1.2.3', 'patch')).toBe('1.2.4');
+  });
+
+  it('increments the minor component and resets the patch', () => {
+    expect(nextVersion('1.2.3', 'minor')).toBe('1.3.0');
+  });
+
+  it('increments the major component and resets minor and patch', () => {
+    expect(nextVersion('1.2.3', 'major')).toBe('2.0.0');
+  });
+
+  it('preserves a leading v prefix', () => {
+    expect(nextVersion('v1.2.3', 'minor')).toBe('v1.3.0');
+  });
+
+  it('bumps from an all-zero version', () => {
+    expect(nextVersion('0.0.0', 'patch')).toBe('0.0.1');
+    expect(nextVersion('0.0.0', 'minor')).toBe('0.1.0');
+    expect(nextVersion('0.0.0', 'major')).toBe('1.0.0');
+  });
+
+  it('tolerates surrounding whitespace', () => {
+    expect(nextVersion('  2.5.9  ', 'patch')).toBe('2.5.10');
+  });
+
+  it('rejects a version with leading zeros', () => {
+    expect(() => nextVersion('1.02.3', 'patch')).toThrow();
+  });
+
+  it('rejects a non-release version', () => {
+    expect(() => nextVersion('1.2', 'patch')).toThrow();
+    expect(() => nextVersion('1.2.3-rc.1', 'patch')).toThrow();
+    expect(() => nextVersion('latest', 'patch')).toThrow();
   });
 });
 

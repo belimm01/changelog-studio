@@ -95,7 +95,7 @@ npm run build      # production build of api + web
 | Method   | Path                   | Description                              |
 | -------- | ---------------------- | ---------------------------------------- |
 | `GET`    | `/api/health`          | Liveness probe.                          |
-| `POST`   | `/api/parse`           | Parse `{ gitLog }` or `{ commits }`; optional `version`/`date` for the heading. |
+| `POST`   | `/api/parse`           | Parse `{ gitLog }` or `{ commits }`; optional `version`/`date` for the heading, `currentVersion` for a suggested next version. |
 | `GET`    | `/api/changelogs`      | List (`?project=`, `?published=true`).   |
 | `POST`   | `/api/changelogs`      | Create a changelog.                      |
 | `GET`    | `/api/changelogs/:id`  | Fetch one.                               |
@@ -111,6 +111,12 @@ curl -s localhost:4000/api/parse \
 Supplying `version` (and optionally `date`) renders a release heading such as
 `## v1.2.0 (2026-08-31)` instead of the default `## Unreleased`, so the returned
 `markdown` is publish-ready. Both are omitted by default.
+
+Supplying `currentVersion` (a release version like `1.2.3` or `v1.2.3`) adds a
+`suggestedVersion` to the response: the current version bumped by the inferred
+`major`/`minor`/`patch`, preserving any `v` prefix (`v1.2.3` + a feature →
+`v1.3.0`). It is omitted when `currentVersion` is absent, and a value that is not
+a release version is rejected with `400`.
 
 ## Producing input from git
 

@@ -72,6 +72,48 @@ describe('changelog-studio api', () => {
     expect(res.body.error).toBe('Validation failed');
   });
 
+  it('suggests the next version from the current version and the inferred bump', async () => {
+    const res = await request(app)
+      .post('/api/parse')
+      .send({
+        commits: [{ hash: 'abcdef1', subject: 'feat(ui): dark mode' }],
+        currentVersion: 'v1.2.3',
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.notes.suggestedBump).toBe('minor');
+    expect(res.body.suggestedVersion).toBe('v1.3.0');
+  });
+
+  it('omits the suggested version when no current version is supplied', async () => {
+    const res = await request(app)
+      .post('/api/parse')
+      .send({ commits: [{ hash: 'abcdef1', subject: 'feat(ui): dark mode' }] });
+    expect(res.status).toBe(200);
+    expect(res.body).not.toHaveProperty('suggestedVersion');
+  });
+
+  it('rejects a current version that is not a release version', async () => {
+    const res = await request(app)
+      .post('/api/parse')
+      .send({
+        commits: [{ hash: 'abcdef1', subject: 'feat(ui): dark mode' }],
+        currentVersion: '1.2',
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Validation failed');
+  });
+
+  it('rejects a current version that exceeds the length bound', async () => {
+    const res = await request(app)
+      .post('/api/parse')
+      .send({
+        commits: [{ hash: 'abcdef1', subject: 'feat(ui): dark mode' }],
+        currentVersion: `1.0.${'9'.repeat(40)}`,
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Validation failed');
+  });
+
   it('rejects an empty parse request', async () => {
     const res = await request(app).post('/api/parse').send({});
     expect(res.status).toBe(400);

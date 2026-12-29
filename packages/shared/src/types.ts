@@ -17,6 +17,9 @@ export const COMMIT_TYPES = {
 export type CommitType = keyof typeof COMMIT_TYPES;
 export type SemverBump = 'major' | 'minor' | 'patch';
 
+export const RELEASE_VERSION_RE =
+  /^(?<prefix>v?)(?<major>0|[1-9]\d*)\.(?<minor>0|[1-9]\d*)\.(?<patch>0|[1-9]\d*)$/;
+
 export const rawCommitSchema = z.object({
   hash: z.string().min(1),
   subject: z.string(),
@@ -80,6 +83,11 @@ export const parseRequestSchema = z
     commits: z.array(rawCommitSchema).optional(),
     version: z.string().min(1).max(40).optional(),
     date: z.string().min(1).max(40).optional(),
+    currentVersion: z
+      .string()
+      .max(40)
+      .regex(RELEASE_VERSION_RE, 'currentVersion must be a release version like 1.2.3 or v1.2.3')
+      .optional(),
   })
   .refine((v) => !!v.gitLog || (v.commits && v.commits.length > 0), {
     message: 'Provide either a `gitLog` string or a non-empty `commits` array.',
