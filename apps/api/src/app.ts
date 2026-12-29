@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { ZodError } from 'zod';
 import {
   changelogInputSchema,
+  nextVersion,
   parseCommits,
   parseGitLog,
   parseRequestSchema,
@@ -52,10 +53,14 @@ export function createApp({
   });
 
   app.post('/api/parse', (req, res) => {
-    const { gitLog, commits, version, date } = parseRequestSchema.parse(req.body);
+    const { gitLog, commits, version, date, currentVersion } = parseRequestSchema.parse(req.body);
     const raw = commits ?? parseGitLog(gitLog ?? '');
     const notes = parseCommits(raw);
-    res.json({ notes, markdown: renderMarkdown(notes, { version, date }) });
+    res.json({
+      notes,
+      markdown: renderMarkdown(notes, { version, date }),
+      ...(currentVersion ? { suggestedVersion: nextVersion(currentVersion, notes.suggestedBump) } : {}),
+    });
   });
 
   app.get('/api/changelogs', (req, res) => {
